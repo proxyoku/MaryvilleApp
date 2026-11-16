@@ -1,0 +1,286 @@
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Linking, ScrollView, Text, View } from 'react-native';
+
+import { config } from '@/config';
+import {
+  CAMPUS_CONTACTS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, LAST_CHECKED, LIBRARY, SAFETY_CONTACTS, type Contact,
+} from '@/data/maryville';
+import { useData, useLoad } from '@/data/DataContext';
+import { isServiceId, SERVICES, type ServiceId } from '@/home/services';
+import { Button, Card, formatTime, ListGroup, LoadState, Pill, relativeDay, Row, SampleNote, ToneIcon } from '@/ui/components';
+import { useTheme } from '@/ui/theme';
+
+/** One screen per service. Services without a screen yet show a "coming soon" card. */
+export default function ServiceScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useTheme();
+  const { isSample } = useData();
+  if (!isServiceId(id)) return <Redirect href="/" />;
+  const s = SERVICES[id];
+  const Body = BODIES[id];
+
+  return (
+    <>
+      <Stack.Screen options={{ title: s.name }} />
+      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <ToneIcon icon={s.icon} tone={s.tone} size={48} />
+          <Text style={{ color: t.muted, fontSize: 14, flex: 1 }}>{s.description}</Text>
+        </View>
+        {Body ? (
+          <>
+            {isSample && SAMPLE_SERVICES.includes(id) ? <SampleNote text={`${s.name} shows sample data until Maryville systems are connected.`} /> : null}
+            <Body />
+          </>
+        ) : (
+          <ComingSoon id={id} />
+        )}
+      </ScrollView>
+    </>
+  );
+}
+
+function ComingSoon({ id }: { id: ServiceId }) {
+  const t = useTheme();
+  return (
+    <Card>
+      <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Coming soon</Text>
+      <Text style={{ color: t.muted, fontSize: 13, marginTop: 4, lineHeight: 19 }}>
+        {SERVICES[id].name} will connect here once the right Maryville office shares its data or link.
+      </Text>
+    </Card>
+  );
+}
+
+function OpenLink({ url, label }: { url: string; label: string }) {
+  const t = useTheme();
+  if (!url) return <Text style={{ color: t.muted, fontSize: 12.5 }}>Link not set yet. Add it in .env.local.</Text>;
+  return <Button label={label} onPress={() => Linking.openURL(url)} />;
+}
+
+function Canvas() {
+  const assignments = useLoad((s) => s.assignments());
+  const grades = useLoad((s) => s.grades());
+  const t = useTheme();
+  return (
+    <>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Upcoming</Text>
+      <ListGroup>
+        <LoadState loading={assignments.loading} error={assignments.error} onRetry={assignments.reload} />
+        {(assignments.data ?? []).map((a, i) => {
+          const day = relativeDay(a.dueAt);
+          return <Row key={a.id} first={i === 0} title={a.title} detail={`${a.course} · ${day} ${formatTime(a.dueAt)}`}
+            onPress={a.url ? () => Linking.openURL(a.url!) : undefined}
+            right={<Pill label={day} kind={day === 'Today' ? 'warn' : 'off'} />} />;
+        })}
+      </ListGroup>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Grades</Text>
+      <ListGroup>
+        <LoadState loading={grades.loading} error={grades.error} onRetry={grades.reload} />
+        {(grades.data ?? []).map((g, i) => (
+          <Row key={g.course} first={i === 0} title={g.course} detail={g.name} right={<Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>{g.grade}</Text>} />
+        ))}
+      </ListGroup>
+      <OpenLink url={config.links.canvas} label="Open Canvas" />
+    </>
+  );
+}
+
+function Dining() {
+  const dining = useLoad((s) => s.dining());
+  const balances = useLoad((s) => s.balances());
+  const t = useTheme();
+  return (
+    <>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Stat label="Dining Dollars" value={balances.data ? `$${balances.data.diningDollars.toFixed(2)}` : '—'} />
+        <Stat label="Meal swipes left" value={balances.data ? String(balances.data.mealSwipesLeft) : '—'} />
+      </View>
+      <Text style={{ color: t.muted, fontSize: 12 }}>Balances above are sample data until the campus card system is connected.</Text>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Right now</Text>
+      <ListGroup>
+        <LoadState loading={dining.loading} error={dining.error} onRetry={dining.reload} />
+        {(dining.data ?? []).map((d, i) => (
+          <Row key={d.id} first={i === 0} title={d.name} detail={d.detail}
+            right={<Pill label={d.status === 'open' ? 'Open' : 'Closed'} kind={d.status === 'open' ? 'ok' : 'off'} />} />
+        ))}
+      </ListGroup>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Weekly hours</Text>
+      <ListGroup>
+        {DINING_SPOTS.map((d, i) => (
+          <Row key={d.id} first={i === 0} title={d.name} detail={[d.where, ...d.summary].join('\n')} detailLines={5} />
+        ))}
+      </ListGroup>
+      <Source text="Hours from Fresh Ideas (Maryville dining). Holiday hours differ in December and January." />
+      <ContactList contacts={[{ name: 'Dining Services', phone: DINING_SERVICES_PHONE }]} />
+    </>
+  );
+}
+
+function Parking() {
+  const parking = useLoad((s) => s.parking());
+  return (
+    <ListGroup>
+      <LoadState loading={parking.loading} error={parking.error} onRetry={parking.reload} />
+      {(parking.data ?? []).map((p, i) => (
+        <Row key={p.id} first={i === 0} title={p.name} detail={`${p.open} of ${p.capacity} spaces open`}
+          right={<Pill label={p.open === 0 ? 'Full' : p.open < 15 ? 'Filling' : 'Open'} kind={p.open === 0 ? 'off' : p.open < 15 ? 'warn' : 'ok'} />} />
+      ))}
+    </ListGroup>
+  );
+}
+
+function Events() {
+  const events = useLoad((s) => s.events());
+  const t = useTheme();
+  return (
+    <>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Recent event news</Text>
+      <ListGroup>
+        <LoadState loading={events.loading} error={events.error} onRetry={events.reload} />
+        {(events.data ?? []).map((e, i) => (
+          <Row key={e.id} first={i === 0} title={e.title}
+            detail={`${new Date(e.startsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${e.location}`}
+            onPress={e.url ? () => Linking.openURL(e.url!) : undefined} />
+        ))}
+      </ListGroup>
+      <Source text="From Maryville News. An upcoming-events calendar will appear here once Student Engagement shares one." />
+      <OpenLink url={config.links.events || EVENTS_NEWS_URL} label="More on Maryville News" />
+    </>
+  );
+}
+
+function WorkOrder() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 12 }}>
+        <Text style={{ color: t.text, fontSize: 14, lineHeight: 20 }}>
+          Report a maintenance problem in your room or residence hall. For anything urgent (flooding, no heat, a lockout), call.
+        </Text>
+        {config.links.workOrder ? <OpenLink url={config.links.workOrder} label="Open work order form" /> : null}
+      </Card>
+      <ContactList contacts={CAMPUS_CONTACTS.filter((c) => /Residential|Facilities/.test(c.name))} />
+      <Source text="Maryville’s online work order form isn’t public. Add its link here once Residential Life shares it." />
+    </>
+  );
+}
+
+function Health() {
+  const t = useTheme();
+  const { studentHealth: h, counseling: c } = HEALTH;
+  return (
+    <>
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Student Health</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{h.hours}</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{h.where}</Text>
+      </Card>
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Counseling and Mental Health</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{c.hours}</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{c.where}</Text>
+      </Card>
+      <Button label="Schedule an appointment" onPress={() => Linking.openURL(HEALTH.bookingUrl)} />
+      <ContactList contacts={[
+        { name: '24/7 counseling support line', phone: c.crisisLine },
+        { name: 'Student Health', phone: h.phone, note: h.email },
+        { name: 'Counseling', phone: c.phone, note: c.email },
+      ]} />
+      <Source text="From Maryville Student Health and Counseling Services." />
+    </>
+  );
+}
+
+function Safety() {
+  return (
+    <>
+      <ContactList contacts={SAFETY_CONTACTS} />
+      <Source text="From Maryville Public Safety’s emergency numbers page." />
+    </>
+  );
+}
+
+function Library() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>University Library</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{LIBRARY.address}</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>Starbucks and Counseling are in the library.</Text>
+      </Card>
+      <ShowOnMap building="library" />
+      <Button label="Ask a Librarian" onPress={() => Linking.openURL(LIBRARY.askUrl)} />
+      <Button label="Library website" variant="secondary" onPress={() => Linking.openURL(LIBRARY.url)} />
+      <ContactList contacts={[{ name: 'Library', phone: LIBRARY.phone, note: LIBRARY.email }]} />
+      <Source text="Hours aren’t published on the library site. Ask the library for a feed or page to show them here." />
+    </>
+  );
+}
+
+function Gym() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>John E. and Adaline Simon Athletic Center</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>Building 8 on the campus map.</Text>
+      </Card>
+      <ShowOnMap building="simon" />
+      <Source text="Fitness center hours aren’t posted on Maryville’s public site. Ask Athletics for them, or for a live capacity feed." />
+    </>
+  );
+}
+
+function ContactList({ contacts }: { contacts: Contact[] }) {
+  const t = useTheme();
+  return (
+    <ListGroup>
+      {contacts.map((c, i) => {
+        const dialable = c.phone.replace(/[^0-9]/g, '').length >= 3 && !c.note?.startsWith('Extension');
+        return (
+          <Row key={c.name} first={i === 0} title={c.name} detail={c.note ? `${c.phone} · ${c.note}` : c.phone}
+            onPress={dialable ? () => Linking.openURL(`tel:${c.phone.replace(/[^0-9]/g, '')}`) : undefined}
+            right={dialable ? <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 13 }}>Call</Text> : undefined} />
+        );
+      })}
+    </ListGroup>
+  );
+}
+
+function ShowOnMap({ building }: { building: string }) {
+  const router = useRouter();
+  return <Button label="Show on campus map" variant="secondary" onPress={() => router.navigate({ pathname: '/map', params: { building } })} />;
+}
+
+function Source({ text }: { text: string }) {
+  const t = useTheme();
+  return <Text style={{ color: t.muted, fontSize: 12, lineHeight: 17 }}>{text} Checked {LAST_CHECKED}.</Text>;
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  const t = useTheme();
+  return (
+    <Card style={{ flex: 1 }}>
+      <Text style={{ color: t.muted, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: t.text, fontSize: 22, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] }}>{value}</Text>
+    </Card>
+  );
+}
+
+const BODIES: Partial<Record<ServiceId, () => ReactNode>> = {
+  canvas: Canvas,
+  dining: Dining,
+  parking: Parking,
+  events: Events,
+  workorder: WorkOrder,
+  health: Health,
+  safety: Safety,
+  library: Library,
+  gym: Gym,
+};
+
+/** Services whose page shows sample (not real) data. */
+const SAMPLE_SERVICES: ServiceId[] = ['canvas', 'parking'];

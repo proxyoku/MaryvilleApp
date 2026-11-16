@@ -1,0 +1,10 @@
+{
+  "name": "walking-directions",
+  "version": "1.0.0",
+  "description": "Apple Maps walking directions (MapKit) for the Maryville app",
+  "license": "UNLICENSED",
+  "author": "Maryville Saints app team",
+  "homepage": "https://www.maryville.edu",
+  "main": "index.ts",
+  "private": true
+}

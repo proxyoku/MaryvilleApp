@@ -1,0 +1,182 @@
+/**
+ * Real, public Maryville University information, copied from Maryville's own
+ * web pages. Last checked: November 11, 2026.
+ *
+ * This is public info, so it needs no login or IT approval. It is typed in by
+ * hand, so someone must re-check it each semester (or move it into the Saints
+ * API so staff can update it without an app release). Each block lists its source.
+ */
+import type { CampusEvent, DiningLocation } from './types';
+
+export const LAST_CHECKED = 'Nov 11, 2026';
+
+// ---------------------------------------------------------------------------
+// Dining hours
+// Source: https://www.freshideasdining.com/ganderdining/hours-of-operation
+// (Starbucks updated there Nov 11, 2026), https://www.freshideasfood.com/ganderdining/ (linked from
+// https://www.maryville.edu/studentlife/campus-life/whats-to-eat/)
+// Holiday hours in December/January differ; check the source page.
+// ---------------------------------------------------------------------------
+
+/** Hours as [open, close] in 24h "HH:MM", indexed by day: 0 = Sunday … 6 = Saturday. */
+type WeekHours = Record<number, [string, string] | null>;
+const weekdays = (h: [string, string]) => ({ 1: h, 2: h, 3: h, 4: h, 5: h });
+const weekend = (h: [string, string]) => ({ 0: h, 6: h });
+
+export const DINING_SPOTS: { id: string; name: string; where: string; hours: WeekHours; summary: string[] }[] = [
+  {
+    id: 'gander',
+    name: 'Gander Dining Hall',
+    where: 'Gander Hall',
+    hours: { ...weekdays(['07:30', '20:00']), 5: ['07:30', '19:00'], ...weekend(['10:00', '19:00']) },
+    summary: ['Mon–Thu 7:30 AM – 8 PM', 'Fri 7:30 AM – 7 PM', 'Sat–Sun 10 AM – 7 PM'],
+  },
+  {
+    id: 'louies',
+    name: 'Louie’s',
+    where: 'Donius University Center atrium',
+    hours: { ...weekdays(['12:00', '21:00']), ...weekend(['18:00', '20:00']) },
+    summary: ['Mon–Fri 12 – 9 PM', 'Sat–Sun 6 – 8 PM'],
+  },
+  {
+    id: 'starbucks',
+    name: 'Starbucks',
+    where: 'University Library',
+    // Updated Nov 11, 2026 from https://www.freshideasdining.com/ganderdining/hours-of-operation
+    hours: { ...weekdays(['08:00', '16:00']), ...weekend(['09:00', '13:00']) },
+    summary: ['Mon–Fri 8 AM – 4 PM', 'Sat–Sun 9 AM – 1 PM'],
+  },
+];
+
+export const DINING_SERVICES_PHONE = '314-529-9308';
+
+function toMinutes(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+function label(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`;
+}
+
+/** Open / closed right now, worked out from the real weekly hours. Uses the phone's clock (campus is in Central time). */
+export function diningNow(now = new Date()): DiningLocation[] {
+  const day = now.getDay();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  return DINING_SPOTS.map((spot) => {
+    const today = spot.hours[day];
+    if (today && mins >= toMinutes(today[0]) && mins < toMinutes(today[1])) {
+      return { id: spot.id, name: spot.name, status: 'open', detail: `Open until ${label(today[1])} · ${spot.where}` };
+    }
+    if (today && mins < toMinutes(today[0])) {
+      return { id: spot.id, name: spot.name, status: 'closed', detail: `Opens ${label(today[0])} · ${spot.where}` };
+    }
+    const tomorrow = spot.hours[(day + 1) % 7];
+    return {
+      id: spot.id,
+      name: spot.name,
+      status: 'closed',
+      detail: tomorrow ? `Opens tomorrow ${label(tomorrow[0])} · ${spot.where}` : `Closed · ${spot.where}`,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Phone numbers
+// Source: https://www.maryville.edu/publicsafety/emergency-numbers/
+// and https://www.maryville.edu/studentlife/services-programs/health-wellness/
+// ---------------------------------------------------------------------------
+export type Contact = { name: string; phone: string; note?: string };
+
+export const SAFETY_CONTACTS: Contact[] = [
+  { name: 'Emergency (police, fire, medical)', phone: '911', note: 'From a campus phone, dial 8 for an outside line first' },
+  { name: 'Public Safety Office', phone: '9500', note: 'Extension, from a campus phone' },
+  { name: 'Director of Public Safety', phone: '314-529-9564' },
+  { name: 'Public Safety Office Manager', phone: '314-529-9553' },
+  { name: 'Town & Country Police (non-emergency)', phone: '314-737-4600' },
+  { name: 'St. Luke’s Hospital', phone: '314-434-1500' },
+  { name: 'Poison Control', phone: '800-222-1222' },
+];
+
+export const CAMPUS_CONTACTS: Contact[] = [
+  { name: 'Office of Residential Life', phone: '314-529-9552' },
+  { name: 'Facilities Management and Planning', phone: '314-529-9304' },
+  { name: 'Office of Student Life', phone: '314-529-9485' },
+  { name: 'Campus Ministry', phone: '314-529-9521' },
+  { name: 'Library', phone: '314-529-9595' },
+  { name: 'Dining Services', phone: DINING_SERVICES_PHONE },
+];
+
+export const HEALTH = {
+  studentHealth: {
+    hours: 'Weekdays 9 AM – 4 PM',
+    where: 'Behind the University Library (use Parking Lot 17)',
+    phone: '314-529-9520',
+    email: 'studenthealth@maryville.edu',
+  },
+  counseling: {
+    hours: 'Mon–Thu 9 AM – 6 PM · Fri 9 AM – 5 PM',
+    where: 'Behind Starbucks in the University Library',
+    phone: '314-529-9556',
+    crisisLine: '314-529-6630',
+    email: 'counseling@maryville.edu',
+  },
+  bookingUrl: 'https://maryville.medicatconnect.com',
+};
+
+export const LIBRARY = {
+  phone: '314-529-9595',
+  address: '650 Maryville University Drive, St. Louis, MO 63141',
+  url: 'https://maryville.edu/library',
+  askUrl: 'https://libguides.maryville.edu/ask',
+  email: 'reference@maryville.edu',
+};
+
+// ---------------------------------------------------------------------------
+// Event news
+// Source: https://www.maryville.edu/mpress/category/events
+// These are recent stories, not a calendar of upcoming events. Maryville's
+// public site doesn't offer an upcoming-events feed we could find; ask
+// Student Engagement whether one exists (e.g. an Engage / CampusGroups calendar).
+// ---------------------------------------------------------------------------
+export const EVENTS_NEWS_URL = 'https://www.maryville.edu/mpress/category/events';
+
+export const EVENT_NEWS: CampusEvent[] = [
+  {
+    id: 'kids-rock-cancer',
+    title: 'Music Therapy students and alums turn up the volume for Kids Rock Cancer',
+    startsAt: '2026-10-19T12:00:00-05:00',
+    location: 'Maryville News',
+    url: 'https://www.maryville.edu/mpress/maryville-music-therapy-students-and-alums-turn-up-the-volume-for-kids-rock-cancer/',
+  },
+  {
+    id: 'esports-lcs',
+    title: 'Maryville faces Disguised for a spot in the LCS',
+    startsAt: '2026-10-12T12:00:00-05:00',
+    location: 'Mexico City',
+    url: 'https://www.maryville.edu/mpress/maryville-one-win-from-college-esports-first/',
+  },
+  {
+    id: 'mro-2026',
+    title: 'MRO 2026: Saints show up for St. Louis',
+    startsAt: '2026-09-28T12:00:00-05:00',
+    location: 'St. Louis',
+    url: 'https://www.maryville.edu/mpress/mro-2026-saints-show-up-for-st-louis/',
+  },
+  {
+    id: 'nami',
+    title: 'NAMI On Campus named Chapter of the Year',
+    startsAt: '2026-09-23T12:00:00-05:00',
+    location: 'Maryville News',
+    url: 'https://www.maryville.edu/mpress/maryville-nami-named-chapter-of-the-year/',
+  },
+  {
+    id: 'homecoming-2026',
+    title: 'Homecoming 2026 at Maryville University',
+    startsAt: '2026-08-14T12:00:00-05:00',
+    location: 'Maryville University',
+    url: 'https://www.maryville.edu/mpress/homecoming-2026/',
+  },
+];

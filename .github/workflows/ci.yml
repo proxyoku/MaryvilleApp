@@ -1,0 +1,29 @@
+# Checks every push and pull request: installs packages, then runs the
+# TypeScript check and the linter. A red X on GitHub means one of them failed;
+# click it to see which file and line.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npx expo lint

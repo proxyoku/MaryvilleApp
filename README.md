@@ -13,7 +13,12 @@ Here are some of the features currently available in the app:
 - **On-Campus and Commuter Views:** Students can choose their student type in their profile. On-campus students can see dining, work orders, and dining hours. Commuter students can see parking, library information, and parking availability.
 - **Customize Home Screen:** Students can rearrange their five shortcuts, replace services with other options from the More section, and save their changes.
 - **Campus Map:** The app includes a campus map with building locations, search, and filters. Students can view the campus using satellite or street views, see their current location, and get walking directions. The navigation feature shows the route, distance, estimated time, and arrival information. There is also a Preview Walk option for demonstrations or when students are off campus.
-- **Additional Screens:** The app includes Saints ID, Calendar, Profile, Notifications, More, and individual service pages for Canvas, Dining, Parking, Events, and Work Orders. Other services currently display a Coming Soon message.
+- **Additional Screens:** The app includes Saints ID, Calendar, Profile, Notifications, More, and individual service pages for Canvas, Dining, Parking, Events, Work Orders, Health, Library, Gym, Campus Safety, Advising, Bookstore and Tech Help. Shuttle, Printing, Laundry and Mailroom currently display a Coming Soon message.
+- **Campus Safety:** One-tap buttons to call 911 or Public Safety (24/7), a list of what Public Safety can help with (walking escorts, jump starts, lost IDs), and a link to the office on the map.
+- **Search:** The search on the More screen finds services by everyday words ("food", "wifi", "escort"), campus buildings (opens them on the map) and campus phone numbers (tap to call).
+- **Holiday hours notice:** Around Thanksgiving and winter break, the Dining page warns that hours may differ. Edit `HOURS_NOTICES` in `src/data/maryville.ts` to change the dates. Open/closed status is worked out in campus (Central) time.
+- **Accessibility:** Rows, buttons and status pills have screen reader labels, and decorative icons are hidden from VoiceOver/TalkBack.
+- **Automatic checks (CI):** `.github/workflows/ci.yml` runs the type check and linter on every push and pull request.
 
 ## Maryville University Information
 

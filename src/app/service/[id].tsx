@@ -4,7 +4,8 @@ import { Linking, ScrollView, Text, View } from 'react-native';
 
 import { config } from '@/config';
 import {
-  CAMPUS_CONTACTS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, LAST_CHECKED, LIBRARY, PUBLIC_SAFETY, SAFETY_CONTACTS, type Contact,
+  ADVISING, CAMPUS_CONTACTS, COURSE_MATERIALS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, LAST_CHECKED, LIBRARY,
+  PUBLIC_SAFETY, SAFETY_CONTACTS, STUDENT_SERVICE_CENTER, TECH_HELP, type Contact,
 } from '@/data/maryville';
 import { useData, useLoad } from '@/data/DataContext';
 import { isServiceId, SERVICES, type ServiceId } from '@/home/services';
@@ -258,6 +259,70 @@ function Gym() {
   );
 }
 
+function Advising() {
+  const t = useTheme();
+  const ssc = STUDENT_SERVICE_CENTER;
+  return (
+    <>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Life Coaching</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Every first-year student is assigned a life coach, who also serves as their academic adviser. Coaches help with academic and career planning and the move to college life. They’re in the {ADVISING.lifeCoachWhere}.
+        </Text>
+      </Card>
+      <Button label="Email Life Coaching" onPress={() => Linking.openURL(`mailto:${ADVISING.lifeCoachEmail}`)}
+        accessibilityHint={`Opens an email to ${ADVISING.lifeCoachEmail}`} />
+      <Button label="Find your life coach" variant="secondary" onPress={() => Linking.openURL(ADVISING.lifeCoachingUrl)} />
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Student Service Center</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Registration, records, financial aid and your student account, all in one place.</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{ssc.where} · {ssc.hours}</Text>
+      </Card>
+      <ContactList contacts={[{ name: 'Student Service Center', phone: ssc.phone, note: ssc.email }]} />
+      <ShowOnMap building={ssc.buildingId} />
+      <Source text="From Maryville Student Success and the Student Service Center." />
+    </>
+  );
+}
+
+function Bookstore() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Textbooks and course materials</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Look up the books for each of your courses. For many programs, textbooks are included in Maryville’s One Fee, so check before you buy.
+        </Text>
+      </Card>
+      <Button label="Find my course materials" onPress={() => Linking.openURL(COURSE_MATERIALS.url)} />
+      <Button label="Is my textbook included?" variant="secondary" onPress={() => Linking.openURL(COURSE_MATERIALS.textbookProgramUrl)} />
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>The M Store</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Maryville’s campus store for Saints apparel, gifts and supplies.</Text>
+      </Card>
+      <Source text="From Maryville’s course materials and textbook program pages." />
+    </>
+  );
+}
+
+function TechHelp() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Maryville Help Desk</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Help with getting on campus Wi-Fi, your Maryville email and login, Canvas, and other technology for class.
+        </Text>
+      </Card>
+      <Button label="Get tech support" onPress={() => Linking.openURL(TECH_HELP.url)} />
+      <Button label="Email login help" variant="secondary" onPress={() => Linking.openURL(TECH_HELP.emailHelpUrl)} />
+      <Source text="From Maryville’s technology support pages." />
+    </>
+  );
+}
+
 function ContactList({ contacts }: { contacts: Contact[] }) {
   const t = useTheme();
   return (
@@ -304,6 +369,9 @@ const BODIES: Partial<Record<ServiceId, () => ReactNode>> = {
   safety: Safety,
   library: Library,
   gym: Gym,
+  advising: Advising,
+  bookstore: Bookstore,
+  techhelp: TechHelp,
 };
 
 /** Services whose page shows sample (not real) data. */

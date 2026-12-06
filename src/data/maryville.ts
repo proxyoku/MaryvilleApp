@@ -201,3 +201,44 @@ export const EVENT_NEWS: CampusEvent[] = [
     url: 'https://www.maryville.edu/mpress/homecoming-2026/',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Advising, student services, course materials, tech help
+// Sources (checked Dec 5, 2026):
+//  https://www.maryville.edu/studentsuccess/life-coaching/
+//  https://maryville.edu/academicaffairs/academic-advising
+//  https://maryville.edu/ssc
+//  https://activation.maryville.edu/course-materials/
+//  https://www.maryville.edu/textbook-program-cost-general-information
+//  https://maryville.edu/academicaffairs/center-teaching-learning/adjunctfaculty/information-technology-resources
+// ---------------------------------------------------------------------------
+
+/** First-year students are assigned a life coach, who also serves as their academic adviser. */
+export const ADVISING = {
+  lifeCoachEmail: 'lifecoach@maryville.edu',
+  lifeCoachWhere: 'University Library',
+  lifeCoachingUrl: 'https://www.maryville.edu/studentsuccess/life-coaching/',
+  advisingUrl: 'https://maryville.edu/academicaffairs/academic-advising',
+};
+
+/** Student Service Center: registration, records, financial aid and student accounts. */
+export const STUDENT_SERVICE_CENTER = {
+  phone: '314-529-9360',
+  email: 'ssc@maryville.edu',
+  where: 'Gander Hall 124',
+  buildingId: 'gander',
+  hours: 'Mon–Fri 8 AM – 5 PM',
+  url: 'https://maryville.edu/ssc',
+};
+
+export const COURSE_MATERIALS = {
+  /** Look up the books and materials for each course. */
+  url: 'https://activation.maryville.edu/course-materials/',
+  /** Explains when textbooks are included in the One Fee. */
+  textbookProgramUrl: 'https://www.maryville.edu/textbook-program-cost-general-information',
+};
+
+export const TECH_HELP = {
+  url: 'https://techsupport.maryville.edu',
+  emailHelpUrl: 'https://maryville.edu/e-mail',
+};

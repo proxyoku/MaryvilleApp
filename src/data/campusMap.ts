@@ -141,6 +141,42 @@ export const CAMPUS_PLACES: CampusPlace[] = BASE_PLACES.map((p) =>
 );
 
 /** Walking directions in the phone's own maps app: Apple Maps on iPhone, Google Maps elsewhere. */
+/**
+ * Other words students use for a building or what's inside it, so search finds
+ * "public safety" → Buder Commons, "duc" → Donius, "dorm" → residence halls.
+ * Only list offices you've confirmed are in that building.
+ */
+export const BUILDING_KEYWORDS: Record<string, string> = {
+  lombardi: 'classrooms',
+  auditorium: 'theater theatre performances',
+  health: 'student health center nurse clinic doctor sick',
+  donius: 'duc student center louies food student life',
+  chapel: 'church ministry worship mass huttig',
+  buder: 'public safety campus police security id card student commons',
+  mcnally: 'mcnally',
+  simon: 'gym fitness arena basketball volleyball workout simon',
+  weber: 'baseball diamond',
+  pavilion: 'saints pavilion events',
+  'soccer-practice': 'soccer field',
+  'athletic-complex': 'soccer softball track stadium fields',
+  esports: 'gaming video games esports',
+  library: 'study books starbucks coffee counseling life coaching life coach advising',
+  'ab-hall': 'ab hall anheuser busch business',
+  reid: 'classrooms',
+  kernaghan: 'classrooms',
+  dva: 'art design studio',
+  annex: 'annex',
+  'dva-3d': 'art 3d studio sculpture',
+  walker: 'nursing health professions',
+  potter: 'potter',
+  mouton: 'dorm residence hall housing',
+  hilltop: 'apartments dorm housing cedar elm maple oak pine',
+  cove: 'housing',
+  ranch: 'housing',
+  'saints-hall': 'dorm residence hall housing',
+  gander: 'dining hall food cafeteria meal swipes student service center ssc financial aid registration records',
+};
+
 export function directionsUrl(place: CampusPlace) {
   const dest = place.position
     ? `${place.position.latitude},${place.position.longitude}`

@@ -8,7 +8,9 @@ import { radius, useTheme, type Tone } from './theme';
 export function ToneIcon({ icon, tone, size = 52, iconSize = 22 }: { icon: IconName; tone: Tone; size?: number; iconSize?: number }) {
   const t = useTheme();
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.29, backgroundColor: t.tile[tone], alignItems: 'center', justifyContent: 'center' }}>
+    // Decorative: the service name next to it is what screen readers announce.
+    <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+      style={{ width: size, height: size, borderRadius: size * 0.29, backgroundColor: t.tile[tone], alignItems: 'center', justifyContent: 'center' }}>
       <Feather name={icon} size={iconSize} color={t.icon[tone]} />
     </View>
   );
@@ -32,9 +34,11 @@ export function ListGroup({ children }: { children: ReactNode }) {
 }
 
 export function Row({
-  title, detail, left, right, onPress, first, detailLines = 2,
-}: { title: string; detail?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; first?: boolean; detailLines?: number }) {
+  title, detail, left, right, onPress, first, detailLines = 2, accessibilityHint,
+}: { title: string; detail?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; first?: boolean; detailLines?: number; accessibilityHint?: string }) {
   const t = useTheme();
+  // Screen readers read the row as one item: "Title, detail".
+  const a11yLabel = detail ? `${title}, ${detail.replace(/\n/g, ', ')}` : title;
   const content = (
     <>
       {left}
@@ -46,9 +50,10 @@ export function Row({
     </>
   );
   const style = [styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }];
-  if (!onPress) return <View style={style}>{content}</View>;
+  if (!onPress) return <View style={style} accessible accessibilityLabel={a11yLabel}>{content}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: t.chip }]} accessibilityRole="button">
+    <Pressable onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: t.chip }]} accessibilityRole="button"
+      accessibilityLabel={a11yLabel} accessibilityHint={accessibilityHint}>
       {content}
     </Pressable>
   );
@@ -59,7 +64,7 @@ export function Pill({ label, kind }: { label: string; kind: 'ok' | 'warn' | 'of
   const fg = kind === 'ok' ? t.ok : kind === 'warn' ? t.warn : t.muted;
   const bg = kind === 'ok' ? t.okBg : kind === 'warn' ? t.warnBg : t.chip;
   return (
-    <View style={[styles.pill, { backgroundColor: bg }]}>
+    <View style={[styles.pill, { backgroundColor: bg }]} accessible accessibilityLabel={label}>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: fg }} />
       <Text style={{ color: fg, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
@@ -70,9 +75,9 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   const t = useTheme();
   return (
     <View style={styles.sectionHeader}>
-      <Text style={[styles.sectionTitle, { color: t.text }]}>{title}</Text>
+      <Text style={[styles.sectionTitle, { color: t.text }]} accessibilityRole="header">{title}</Text>
       {action ? (
-        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
+        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${action}, ${title}`}>
           <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 13 }}>{action}</Text>
         </Pressable>
       ) : null}
@@ -80,7 +85,11 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled }: { label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean }) {
+export function Button({ label, onPress, variant = 'primary', disabled, accessibilityHint }: {
+  label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean;
+  /** Read by screen readers after the label, e.g. "Calls Public Safety". */
+  accessibilityHint?: string;
+}) {
   const t = useTheme();
   const primary = variant === 'primary';
   return (
@@ -88,6 +97,9 @@ export function Button({ label, onPress, variant = 'primary', disabled }: { labe
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: primary ? t.red : t.chip, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
@@ -102,7 +114,7 @@ export function Button({ label, onPress, variant = 'primary', disabled }: { labe
 export function SampleNote({ text = 'Canvas, balances and classes are sample data until Maryville systems are connected. Dining hours are real.' }: { text?: string }) {
   const t = useTheme();
   return (
-    <View style={[styles.note, { backgroundColor: t.warnBg }]}>
+    <View style={[styles.note, { backgroundColor: t.warnBg }]} accessible accessibilityRole="text" accessibilityLabel={text}>
       <Feather name="info" size={14} color={t.warn} />
       <Text style={{ color: t.warn, fontSize: 12, fontWeight: '600', flex: 1 }}>{text}</Text>
     </View>
@@ -111,7 +123,7 @@ export function SampleNote({ text = 'Canvas, balances and classes are sample dat
 
 export function LoadState({ loading, error, onRetry }: { loading: boolean; error: string | null; onRetry: () => void }) {
   const t = useTheme();
-  if (loading) return <View style={{ padding: 20 }}><ActivityIndicator color={t.red} /></View>;
+  if (loading) return <View style={{ padding: 20 }}><ActivityIndicator color={t.red} accessibilityLabel="Loading" /></View>;
   if (error)
     return (
       <View style={{ padding: 16, gap: 10 }}>

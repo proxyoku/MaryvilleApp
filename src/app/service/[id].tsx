@@ -334,6 +334,7 @@ function ContactList({ contacts }: { contacts: Contact[] }) {
         return (
           <Row key={c.name} first={i === 0} title={c.name} detail={c.note ? `${c.phone} · ${c.note}` : c.phone}
             onPress={dialable ? () => call(c.phone) : undefined}
+            accessibilityHint={dialable ? `Calls ${c.name}` : undefined}
             right={dialable ? <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 13 }}>Call</Text> : undefined} />
         );
       })}

@@ -90,9 +90,30 @@ export function diningNow(now = new Date()): DiningLocation[] {
 // ---------------------------------------------------------------------------
 export type Contact = { name: string; phone: string; note?: string };
 
+/**
+ * Public Safety's main line, staffed 24/7 all year, in Buder Commons.
+ * Source: https://www.maryville.edu/publicsafety/ and
+ * https://www.maryville.edu/publicsafety/services/ (checked Dec 5, 2026)
+ */
+export const PUBLIC_SAFETY = {
+  phone: '314-529-9500',
+  extension: '9500',
+  where: 'Buder Family Student Commons',
+  buildingId: 'buder',
+  email: 'PublicSafetyStaff@maryville.edu',
+  url: 'https://www.maryville.edu/publicsafety/',
+  services: [
+    { title: 'Walking escorts, 24/7', detail: 'An officer will walk with you to or from anywhere on campus. Officers may be on another call, so allow a few minutes.' },
+    { title: 'Jump starts', detail: 'Officers can usually jump-start a car on campus. They help find a local service for lockouts and flat tires.' },
+    { title: 'Lost or stolen Saints ID', detail: 'Call Public Safety. Replacement cards cost $25 at the Public Safety office.' },
+    { title: 'Locked out of your room?', detail: 'Contact Residential Life or your RA on duty. Public Safety doesn’t do residence hall lockouts.' },
+    { title: 'Blue light phones', detail: 'Emergency phones around campus ring straight to Public Safety.' },
+  ],
+};
+
 export const SAFETY_CONTACTS: Contact[] = [
   { name: 'Emergency (police, fire, medical)', phone: '911', note: 'From a campus phone, dial 8 for an outside line first' },
-  { name: 'Public Safety Office', phone: '9500', note: 'Extension, from a campus phone' },
+  { name: 'Public Safety (24/7)', phone: PUBLIC_SAFETY.phone, note: 'Ext. 9500 from a campus phone' },
   { name: 'Director of Public Safety', phone: '314-529-9564' },
   { name: 'Public Safety Office Manager', phone: '314-529-9553' },
   { name: 'Town & Country Police (non-emergency)', phone: '314-737-4600' },

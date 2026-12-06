@@ -80,7 +80,11 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled }: { label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean }) {
+export function Button({ label, onPress, variant = 'primary', disabled, accessibilityHint }: {
+  label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean;
+  /** Read by screen readers after the label, e.g. "Calls Public Safety". */
+  accessibilityHint?: string;
+}) {
   const t = useTheme();
   const primary = variant === 'primary';
   return (
@@ -88,6 +92,9 @@ export function Button({ label, onPress, variant = 'primary', disabled }: { labe
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: primary ? t.red : t.chip, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },

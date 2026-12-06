@@ -4,7 +4,7 @@ import { Linking, ScrollView, Text, View } from 'react-native';
 
 import { config } from '@/config';
 import {
-  CAMPUS_CONTACTS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, LAST_CHECKED, LIBRARY, SAFETY_CONTACTS, type Contact,
+  CAMPUS_CONTACTS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, LAST_CHECKED, LIBRARY, PUBLIC_SAFETY, SAFETY_CONTACTS, type Contact,
 } from '@/data/maryville';
 import { useData, useLoad } from '@/data/DataContext';
 import { isServiceId, SERVICES, type ServiceId } from '@/home/services';
@@ -194,12 +194,36 @@ function Health() {
 }
 
 function Safety() {
+  const t = useTheme();
   return (
     <>
+      <Card style={{ gap: 10 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Need help now?</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Call 911 for police, fire or medical emergencies. For anything else on campus, Public Safety answers 24 hours a day, every day of the year.
+        </Text>
+        <Button label="Call 911" onPress={() => call('911')} accessibilityHint="Calls emergency services" />
+        <Button label="Call Public Safety" variant="secondary" onPress={() => call(PUBLIC_SAFETY.phone)}
+          accessibilityHint={`Calls Maryville Public Safety at ${PUBLIC_SAFETY.phone}`} />
+      </Card>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>What Public Safety can help with</Text>
+      <ListGroup>
+        {PUBLIC_SAFETY.services.map((s, i) => (
+          <Row key={s.title} first={i === 0} title={s.title} detail={s.detail} detailLines={4} />
+        ))}
+      </ListGroup>
+      <Text style={{ color: t.muted, fontSize: 13 }}>Public Safety’s office is in {PUBLIC_SAFETY.where}.</Text>
+      <ShowOnMap building={PUBLIC_SAFETY.buildingId} />
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Emergency numbers</Text>
       <ContactList contacts={SAFETY_CONTACTS} />
-      <Source text="From Maryville Public Safety’s emergency numbers page." />
+      <Source text="From Maryville Public Safety’s website and emergency numbers page." />
     </>
   );
+}
+
+/** Opens the phone dialer. Keeps only digits so "314-529-9500" becomes tel:3145299500. */
+function call(phone: string) {
+  Linking.openURL(`tel:${phone.replace(/[^0-9]/g, '')}`);
 }
 
 function Library() {
@@ -242,7 +266,7 @@ function ContactList({ contacts }: { contacts: Contact[] }) {
         const dialable = c.phone.replace(/[^0-9]/g, '').length >= 3 && !c.note?.startsWith('Extension');
         return (
           <Row key={c.name} first={i === 0} title={c.name} detail={c.note ? `${c.phone} · ${c.note}` : c.phone}
-            onPress={dialable ? () => Linking.openURL(`tel:${c.phone.replace(/[^0-9]/g, '')}`) : undefined}
+            onPress={dialable ? () => call(c.phone) : undefined}
             right={dialable ? <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 13 }}>Call</Text> : undefined} />
         );
       })}

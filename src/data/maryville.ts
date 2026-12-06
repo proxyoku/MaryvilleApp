@@ -61,10 +61,57 @@ function label(hhmm: string) {
   return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`;
 }
 
-/** Open / closed right now, worked out from the real weekly hours. Uses the phone's clock (campus is in Central time). */
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * Day of the week, minutes past midnight, month and date on campus (Central time),
+ * so a student whose phone is set to another time zone still sees the right status.
+ * Falls back to the phone's own clock if the device can't convert time zones.
+ */
+export function campusClock(now = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: 'numeric', month: 'numeric', day: 'numeric', hourCycle: 'h23',
+    }).formatToParts(now);
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+    const day = WEEKDAYS.indexOf(get('weekday'));
+    const hour = Number(get('hour')) % 24;
+    const minute = Number(get('minute'));
+    if (day >= 0 && !Number.isNaN(hour) && !Number.isNaN(minute)) {
+      return { day, mins: hour * 60 + minute, month: Number(get('month')), date: Number(get('day')) };
+    }
+  } catch {
+    // Older devices without time zone support: use the phone's clock below.
+  }
+  return { day: now.getDay(), mins: now.getHours() * 60 + now.getMinutes(), month: now.getMonth() + 1, date: now.getDate() };
+}
+
+/**
+ * Times of year when the regular weekly hours above may not apply.
+ * Dates are month/day and repeat every year; a period may wrap past New Year.
+ * Add exact break dates here each year once Dining Services posts them.
+ */
+export const HOURS_NOTICES: { from: [number, number]; to: [number, number]; message: string }[] = [
+  { from: [11, 20], to: [11, 30], message: 'Thanksgiving week: dining hours may be different. Check with Dining Services before you go.' },
+  { from: [12, 1], to: [1, 20], message: 'Winter break: dining hours change in December and January. Check with Dining Services before you go.' },
+];
+
+/** The notice to show today, if any (worked out in campus time). */
+export function hoursNotice(now = new Date()): string | null {
+  const { month, date } = campusClock(now);
+  const today = month * 100 + date;
+  for (const n of HOURS_NOTICES) {
+    const from = n.from[0] * 100 + n.from[1];
+    const to = n.to[0] * 100 + n.to[1];
+    const inside = from <= to ? today >= from && today <= to : today >= from || today <= to;
+    if (inside) return n.message;
+  }
+  return null;
+}
+
+/** Open / closed right now, worked out from the real weekly hours in campus (Central) time. */
 export function diningNow(now = new Date()): DiningLocation[] {
-  const day = now.getDay();
-  const mins = now.getHours() * 60 + now.getMinutes();
+  const { day, mins } = campusClock(now);
   return DINING_SPOTS.map((spot) => {
     const today = spot.hours[day];
     if (today && mins >= toMinutes(today[0]) && mins < toMinutes(today[1])) {
@@ -90,9 +137,30 @@ export function diningNow(now = new Date()): DiningLocation[] {
 // ---------------------------------------------------------------------------
 export type Contact = { name: string; phone: string; note?: string };
 
+/**
+ * Public Safety's main line, staffed 24/7 all year, in Buder Commons.
+ * Source: https://www.maryville.edu/publicsafety/ and
+ * https://www.maryville.edu/publicsafety/services/ (checked Dec 5, 2026)
+ */
+export const PUBLIC_SAFETY = {
+  phone: '314-529-9500',
+  extension: '9500',
+  where: 'Buder Family Student Commons',
+  buildingId: 'buder',
+  email: 'PublicSafetyStaff@maryville.edu',
+  url: 'https://www.maryville.edu/publicsafety/',
+  services: [
+    { title: 'Walking escorts, 24/7', detail: 'An officer will walk with you to or from anywhere on campus. Officers may be on another call, so allow a few minutes.' },
+    { title: 'Jump starts', detail: 'Officers can usually jump-start a car on campus. They help find a local service for lockouts and flat tires.' },
+    { title: 'Lost or stolen Saints ID', detail: 'Call Public Safety. Replacement cards cost $25 at the Public Safety office.' },
+    { title: 'Locked out of your room?', detail: 'Contact Residential Life or your RA on duty. Public Safety doesn’t do residence hall lockouts.' },
+    { title: 'Blue light phones', detail: 'Emergency phones around campus ring straight to Public Safety.' },
+  ],
+};
+
 export const SAFETY_CONTACTS: Contact[] = [
   { name: 'Emergency (police, fire, medical)', phone: '911', note: 'From a campus phone, dial 8 for an outside line first' },
-  { name: 'Public Safety Office', phone: '9500', note: 'Extension, from a campus phone' },
+  { name: 'Public Safety (24/7)', phone: PUBLIC_SAFETY.phone, note: 'Ext. 9500 from a campus phone' },
   { name: 'Director of Public Safety', phone: '314-529-9564' },
   { name: 'Public Safety Office Manager', phone: '314-529-9553' },
   { name: 'Town & Country Police (non-emergency)', phone: '314-737-4600' },
@@ -180,3 +248,44 @@ export const EVENT_NEWS: CampusEvent[] = [
     url: 'https://www.maryville.edu/mpress/homecoming-2026/',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Advising, student services, course materials, tech help
+// Sources (checked Dec 5, 2026):
+//  https://www.maryville.edu/studentsuccess/life-coaching/
+//  https://maryville.edu/academicaffairs/academic-advising
+//  https://maryville.edu/ssc
+//  https://activation.maryville.edu/course-materials/
+//  https://www.maryville.edu/textbook-program-cost-general-information
+//  https://maryville.edu/academicaffairs/center-teaching-learning/adjunctfaculty/information-technology-resources
+// ---------------------------------------------------------------------------
+
+/** First-year students are assigned a life coach, who also serves as their academic adviser. */
+export const ADVISING = {
+  lifeCoachEmail: 'lifecoach@maryville.edu',
+  lifeCoachWhere: 'University Library',
+  lifeCoachingUrl: 'https://www.maryville.edu/studentsuccess/life-coaching/',
+  advisingUrl: 'https://maryville.edu/academicaffairs/academic-advising',
+};
+
+/** Student Service Center: registration, records, financial aid and student accounts. */
+export const STUDENT_SERVICE_CENTER = {
+  phone: '314-529-9360',
+  email: 'ssc@maryville.edu',
+  where: 'Gander Hall 124',
+  buildingId: 'gander',
+  hours: 'Mon–Fri 8 AM – 5 PM',
+  url: 'https://maryville.edu/ssc',
+};
+
+export const COURSE_MATERIALS = {
+  /** Look up the books and materials for each course. */
+  url: 'https://activation.maryville.edu/course-materials/',
+  /** Explains when textbooks are included in the One Fee. */
+  textbookProgramUrl: 'https://www.maryville.edu/textbook-program-cost-general-information',
+};
+
+export const TECH_HELP = {
+  url: 'https://techsupport.maryville.edu',
+  emailHelpUrl: 'https://maryville.edu/e-mail',
+};

@@ -4,7 +4,8 @@ import { Linking, ScrollView, Text, View } from 'react-native';
 
 import { config } from '@/config';
 import {
-  CAMPUS_CONTACTS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, LAST_CHECKED, LIBRARY, SAFETY_CONTACTS, type Contact,
+  ADVISING, CAMPUS_CONTACTS, COURSE_MATERIALS, DINING_SERVICES_PHONE, DINING_SPOTS, EVENTS_NEWS_URL, HEALTH, hoursNotice, LAST_CHECKED, LIBRARY,
+  PUBLIC_SAFETY, SAFETY_CONTACTS, STUDENT_SERVICE_CENTER, TECH_HELP, type Contact,
 } from '@/data/maryville';
 import { useData, useLoad } from '@/data/DataContext';
 import { isServiceId, SERVICES, type ServiceId } from '@/home/services';
@@ -91,8 +92,10 @@ function Dining() {
   const dining = useLoad((s) => s.dining());
   const balances = useLoad((s) => s.balances());
   const t = useTheme();
+  const notice = hoursNotice();
   return (
     <>
+      {notice ? <SampleNote text={notice} /> : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Stat label="Dining Dollars" value={balances.data ? `$${balances.data.diningDollars.toFixed(2)}` : '—'} />
         <Stat label="Meal swipes left" value={balances.data ? String(balances.data.mealSwipesLeft) : '—'} />
@@ -194,12 +197,36 @@ function Health() {
 }
 
 function Safety() {
+  const t = useTheme();
   return (
     <>
+      <Card style={{ gap: 10 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Need help now?</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Call 911 for police, fire or medical emergencies. For anything else on campus, Public Safety answers 24 hours a day, every day of the year.
+        </Text>
+        <Button label="Call 911" onPress={() => call('911')} accessibilityHint="Calls emergency services" />
+        <Button label="Call Public Safety" variant="secondary" onPress={() => call(PUBLIC_SAFETY.phone)}
+          accessibilityHint={`Calls Maryville Public Safety at ${PUBLIC_SAFETY.phone}`} />
+      </Card>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>What Public Safety can help with</Text>
+      <ListGroup>
+        {PUBLIC_SAFETY.services.map((s, i) => (
+          <Row key={s.title} first={i === 0} title={s.title} detail={s.detail} detailLines={4} />
+        ))}
+      </ListGroup>
+      <Text style={{ color: t.muted, fontSize: 13 }}>Public Safety’s office is in {PUBLIC_SAFETY.where}.</Text>
+      <ShowOnMap building={PUBLIC_SAFETY.buildingId} />
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>Emergency numbers</Text>
       <ContactList contacts={SAFETY_CONTACTS} />
-      <Source text="From Maryville Public Safety’s emergency numbers page." />
+      <Source text="From Maryville Public Safety’s website and emergency numbers page." />
     </>
   );
+}
+
+/** Opens the phone dialer. Keeps only digits so "314-529-9500" becomes tel:3145299500. */
+function call(phone: string) {
+  Linking.openURL(`tel:${phone.replace(/[^0-9]/g, '')}`);
 }
 
 function Library() {
@@ -234,6 +261,70 @@ function Gym() {
   );
 }
 
+function Advising() {
+  const t = useTheme();
+  const ssc = STUDENT_SERVICE_CENTER;
+  return (
+    <>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Life Coaching</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Every first-year student is assigned a life coach, who also serves as their academic adviser. Coaches help with academic and career planning and the move to college life. They’re in the {ADVISING.lifeCoachWhere}.
+        </Text>
+      </Card>
+      <Button label="Email Life Coaching" onPress={() => Linking.openURL(`mailto:${ADVISING.lifeCoachEmail}`)}
+        accessibilityHint={`Opens an email to ${ADVISING.lifeCoachEmail}`} />
+      <Button label="Find your life coach" variant="secondary" onPress={() => Linking.openURL(ADVISING.lifeCoachingUrl)} />
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Student Service Center</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Registration, records, financial aid and your student account, all in one place.</Text>
+        <Text style={{ color: t.muted, fontSize: 13 }}>{ssc.where} · {ssc.hours}</Text>
+      </Card>
+      <ContactList contacts={[{ name: 'Student Service Center', phone: ssc.phone, note: ssc.email }]} />
+      <ShowOnMap building={ssc.buildingId} />
+      <Source text="From Maryville Student Success and the Student Service Center." />
+    </>
+  );
+}
+
+function Bookstore() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Textbooks and course materials</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Look up the books for each of your courses. For many programs, textbooks are included in Maryville’s One Fee, so check before you buy.
+        </Text>
+      </Card>
+      <Button label="Find my course materials" onPress={() => Linking.openURL(COURSE_MATERIALS.url)} />
+      <Button label="Is my textbook included?" variant="secondary" onPress={() => Linking.openURL(COURSE_MATERIALS.textbookProgramUrl)} />
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>The M Store</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Maryville’s campus store for Saints apparel, gifts and supplies.</Text>
+      </Card>
+      <Source text="From Maryville’s course materials and textbook program pages." />
+    </>
+  );
+}
+
+function TechHelp() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 16 }}>Maryville Help Desk</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+          Help with getting on campus Wi-Fi, your Maryville email and login, Canvas, and other technology for class.
+        </Text>
+      </Card>
+      <Button label="Get tech support" onPress={() => Linking.openURL(TECH_HELP.url)} />
+      <Button label="Email login help" variant="secondary" onPress={() => Linking.openURL(TECH_HELP.emailHelpUrl)} />
+      <Source text="From Maryville’s technology support pages." />
+    </>
+  );
+}
+
 function ContactList({ contacts }: { contacts: Contact[] }) {
   const t = useTheme();
   return (
@@ -242,7 +333,7 @@ function ContactList({ contacts }: { contacts: Contact[] }) {
         const dialable = c.phone.replace(/[^0-9]/g, '').length >= 3 && !c.note?.startsWith('Extension');
         return (
           <Row key={c.name} first={i === 0} title={c.name} detail={c.note ? `${c.phone} · ${c.note}` : c.phone}
-            onPress={dialable ? () => Linking.openURL(`tel:${c.phone.replace(/[^0-9]/g, '')}`) : undefined}
+            onPress={dialable ? () => call(c.phone) : undefined}
             right={dialable ? <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 13 }}>Call</Text> : undefined} />
         );
       })}
@@ -280,6 +371,9 @@ const BODIES: Partial<Record<ServiceId, () => ReactNode>> = {
   safety: Safety,
   library: Library,
   gym: Gym,
+  advising: Advising,
+  bookstore: Bookstore,
+  techhelp: TechHelp,
 };
 
 /** Services whose page shows sample (not real) data. */

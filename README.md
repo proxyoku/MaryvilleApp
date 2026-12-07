@@ -4,6 +4,8 @@ The Maryville Saints app is designed to give Maryville University students one p
 
 The app is built using **Expo and React Native**, which allows it to run on both iPhone and Android using the same codebase.
 
+https://cdn.discordapp.com/attachments/968398269854134292/1579362194112512082/IMG_8307.png?ex=6b178f2a&is=6b163daa&hm=d1189030c6e7d4007b57af80e35c4651a3875b04eed95e7a4e6b899c3984329a&
+
 ## Features
 
 Here are some of the features currently available in the app:
